@@ -1,0 +1,301 @@
+{
+  "checked_at": "2026-11-28T17:29:31.722080+00:00",
+  "status_codes": {
+    "ready": 200,
+    "season": 200,
+    "evaluation": 200,
+    "test_evaluation": 200,
+    "eda": 200,
+    "frontend": 200,
+    "frontend_proxy": 200,
+    "csv": 200
+  },
+  "summary": {
+    "total": 380,
+    "finished": 110,
+    "predicted": 380,
+    "evaluated": 110,
+    "correct": 51,
+    "accuracy": 0.4636363636363636
+  },
+  "selected": {
+    "n": 110,
+    "log_loss": 1.0405648110650219,
+    "brier_score": 0.6211677701801207,
+    "accuracy": 0.4636363636363636,
+    "macro_f1": 0.3482125603864734,
+    "confusion_matrix": [
+      [
+        34,
+        0,
+        14
+      ],
+      [
+        18,
+        0,
+        12
+      ],
+      [
+        15,
+        0,
+        17
+      ]
+    ],
+    "calibration": {
+      "H": [
+        {
+          "mean_prediction": 0.0877461489527307,
+          "observed_frequency": 0.0,
+          "count": 2
+        },
+        {
+          "mean_prediction": 0.15128990635274644,
+          "observed_frequency": 0.2222222222222222,
+          "count": 9
+        },
+        {
+          "mean_prediction": 0.24960596830069315,
+          "observed_frequency": 0.5,
+          "count": 18
+        },
+        {
+          "mean_prediction": 0.3516761115473603,
+          "observed_frequency": 0.2727272727272727,
+          "count": 22
+        },
+        {
+          "mean_prediction": 0.442496936737901,
+          "observed_frequency": 0.5,
+          "count": 30
+        },
+        {
+          "mean_prediction": 0.5401478397486411,
+          "observed_frequency": 0.35714285714285715,
+          "count": 14
+        },
+        {
+          "mean_prediction": 0.6373418759016491,
+          "observed_frequency": 0.7,
+          "count": 10
+        },
+        {
+          "mean_prediction": 0.7555593435620535,
+          "observed_frequency": 0.6666666666666666,
+          "count": 3
+        },
+        {
+          "mean_prediction": 0.8627330867841086,
+          "observed_frequency": 1.0,
+          "count": 2
+        }
+      ],
+      "D": [
+        {
+          "mean_prediction": 0.14245949250698164,
+          "observed_frequency": 0.0,
+          "count": 7
+        },
+        {
+          "mean_prediction": 0.25919162918904365,
+          "observed_frequency": 0.2857142857142857,
+          "count": 98
+        },
+        {
+          "mean_prediction": 0.3305522296316269,
+          "observed_frequency": 0.4,
+          "count": 5
+        }
+      ],
+      "A": [
+        {
+          "mean_prediction": 0.037921693734335266,
+          "observed_frequency": 0.3333333333333333,
+          "count": 3
+        },
+        {
+          "mean_prediction": 0.1461140577985548,
+          "observed_frequency": 0.125,
+          "count": 16
+        },
+        {
+          "mean_prediction": 0.25734683647300577,
+          "observed_frequency": 0.20689655172413793,
+          "count": 29
+        },
+        {
+          "mean_prediction": 0.35046857420385913,
+          "observed_frequency": 0.22580645161290322,
+          "count": 31
+        },
+        {
+          "mean_prediction": 0.4469995622188595,
+          "observed_frequency": 0.42857142857142855,
+          "count": 14
+        },
+        {
+          "mean_prediction": 0.5381435623499587,
+          "observed_frequency": 0.5,
+          "count": 10
+        },
+        {
+          "mean_prediction": 0.6297835502048089,
+          "observed_frequency": 0.6666666666666666,
+          "count": 6
+        },
+        {
+          "mean_prediction": 0.7825137235341051,
+          "observed_frequency": 1.0,
+          "count": 1
+        }
+      ]
+    },
+    "ece": 0.07298890584267086
+  },
+  "independent_test": {
+    "n": 380,
+    "log_loss": 1.0306388042301178,
+    "brier_score": 0.6190307885630392,
+    "accuracy": 0.4631578947368421,
+    "macro_f1": 0.35093905810018344,
+    "confusion_matrix": [
+      [
+        114,
+        1,
+        47
+      ],
+      [
+        63,
+        0,
+        41
+      ],
+      [
+        52,
+        0,
+        62
+      ]
+    ],
+    "calibration": {
+      "H": [
+        {
+          "mean_prediction": 0.07679863774224438,
+          "observed_frequency": 0.2,
+          "count": 5
+        },
+        {
+          "mean_prediction": 0.15767749376058807,
+          "observed_frequency": 0.17142857142857143,
+          "count": 35
+        },
+        {
+          "mean_prediction": 0.24570195927123584,
+          "observed_frequency": 0.22,
+          "count": 50
+        },
+        {
+          "mean_prediction": 0.3524793270004632,
+          "observed_frequency": 0.43617021276595747,
+          "count": 94
+        },
+        {
+          "mean_prediction": 0.44440825695618696,
+          "observed_frequency": 0.4166666666666667,
+          "count": 84
+        },
+        {
+          "mean_prediction": 0.541650759652241,
+          "observed_frequency": 0.5333333333333333,
+          "count": 60
+        },
+        {
+          "mean_prediction": 0.6481834672877524,
+          "observed_frequency": 0.6829268292682927,
+          "count": 41
+        },
+        {
+          "mean_prediction": 0.7433475072522695,
+          "observed_frequency": 0.625,
+          "count": 8
+        },
+        {
+          "mean_prediction": 0.8232787018382889,
+          "observed_frequency": 1.0,
+          "count": 3
+        }
+      ],
+      "D": [
+        {
+          "mean_prediction": 0.09953097023297552,
+          "observed_frequency": 0.0,
+          "count": 1
+        },
+        {
+          "mean_prediction": 0.17461236694407706,
+          "observed_frequency": 0.25,
+          "count": 36
+        },
+        {
+          "mean_prediction": 0.2508843642238967,
+          "observed_frequency": 0.27414330218068533,
+          "count": 321
+        },
+        {
+          "mean_prediction": 0.3120066345307056,
+          "observed_frequency": 0.3181818181818182,
+          "count": 22
+        }
+      ],
+      "A": [
+        {
+          "mean_prediction": 0.07426732566382738,
+          "observed_frequency": 0.0,
+          "count": 8
+        },
+        {
+          "mean_prediction": 0.15770559583725016,
+          "observed_frequency": 0.13793103448275862,
+          "count": 58
+        },
+        {
+          "mean_prediction": 0.24996513675020876,
+          "observed_frequency": 0.23333333333333334,
+          "count": 90
+        },
+        {
+          "mean_prediction": 0.34514078737667325,
+          "observed_frequency": 0.3177570093457944,
+          "count": 107
+        },
+        {
+          "mean_prediction": 0.4431232813327838,
+          "observed_frequency": 0.32142857142857145,
+          "count": 56
+        },
+        {
+          "mean_prediction": 0.5491991969636842,
+          "observed_frequency": 0.5,
+          "count": 40
+        },
+        {
+          "mean_prediction": 0.6397436380681597,
+          "observed_frequency": 0.6666666666666666,
+          "count": 15
+        },
+        {
+          "mean_prediction": 0.740015507025424,
+          "observed_frequency": 0.6,
+          "count": 5
+        },
+        {
+          "mean_prediction": 0.8269658264849588,
+          "observed_frequency": 0.0,
+          "count": 1
+        }
+      ]
+    },
+    "ece": 0.03796254889606384
+  },
+  "model_version": "season26-20261128T165322899461",
+  "scheduler_enabled": true,
+  "six_shap_factors_for_all_380": true,
+  "visual_check": "unavailable: native browser connection failed"
+}

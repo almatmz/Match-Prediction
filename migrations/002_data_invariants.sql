@@ -1,0 +1,10 @@
+ALTER TABLE matches ADD CONSTRAINT ck_match_stats_after_kickoff CHECK (stats_available_at > kickoff_utc);
+ALTER TABLE matches ADD CONSTRAINT ck_match_result_consistent CHECK (ftr IS NULL OR (ftr='H' AND fthg>ftag) OR (ftr='D' AND fthg=ftag) OR (ftr='A' AND fthg<ftag));
+ALTER TABLE matches ADD CONSTRAINT ck_match_xg_nonnegative CHECK ((home_xg IS NULL OR home_xg>=0) AND (away_xg IS NULL OR away_xg>=0));
+ALTER TABLE player_gw_stats ADD CONSTRAINT ck_player_position CHECK (position BETWEEN 1 AND 4);
+ALTER TABLE player_gw_stats ADD CONSTRAINT ck_player_minutes CHECK (minutes>=0);
+ALTER TABLE player_gw_stats ADD CONSTRAINT ck_player_stats_after_kickoff CHECK (stats_available_at > kickoff_utc);
+ALTER TABLE player_availability ADD CONSTRAINT ck_availability_position CHECK (position BETWEEN 1 AND 4);
+ALTER TABLE player_availability ADD CONSTRAINT ck_availability_chance CHECK (chance_of_playing IS NULL OR chance_of_playing BETWEEN 0 AND 100);
+ALTER TABLE predictions ADD CONSTRAINT ck_prediction_matrix_6x6 CHECK (jsonb_array_length(score_matrix)=6 AND jsonb_array_length(score_matrix->0)=6 AND jsonb_array_length(score_matrix->1)=6 AND jsonb_array_length(score_matrix->2)=6 AND jsonb_array_length(score_matrix->3)=6 AND jsonb_array_length(score_matrix->4)=6 AND jsonb_array_length(score_matrix->5)=6);
+ALTER TABLE predictions ADD CONSTRAINT ck_prediction_tail_mass CHECK (matrix_tail_mass>=0 AND matrix_tail_mass<=1);

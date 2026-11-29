@@ -1,0 +1,28 @@
+{
+  "checked_at": "2026-11-29T18:23:30.267388+00:00",
+  "http": {
+    "frontend": 200,
+    "fixtures/match-centre": 200,
+    "analytics/evaluation": 200,
+    "analytics/eda": 200,
+    "analytics/draws": 200,
+    "model": 200
+  },
+  "rounds": [
+    12,
+    13
+  ],
+  "visible_matches": 20,
+  "theme": "light / blue / slate / teal",
+  "css_asset_count": 1,
+  "static_checks": {
+    "new_navigation": true,
+    "card_layout_styles": true,
+    "dialog_styles": true,
+    "old_heading_removed": true
+  },
+  "typescript": "passed in Docker build",
+  "production_build": "passed",
+  "backend_changed": false,
+  "visual_check": "unavailable: native browser pipe failed"
+}

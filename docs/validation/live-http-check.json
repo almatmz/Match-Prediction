@@ -1,0 +1,40 @@
+{
+  "checked_at": "2026-11-29T17:22:45.557796+00:00",
+  "http": {
+    "ready": 200,
+    "two_rounds": 200,
+    "archive": 200,
+    "draws": 200,
+    "evaluation": 200,
+    "frontend": 200,
+    "proxy": 200
+  },
+  "rounds": [
+    12,
+    13
+  ],
+  "visible": 20,
+  "statuses": {
+    "provisional": 9,
+    "in_progress": 1,
+    "scheduled": 10
+  },
+  "source_checked_at": "2026-11-29T17:22:01.864371Z",
+  "tests": {
+    "unit": 47,
+    "postgres_integration": 1
+  },
+  "scheduler_enabled": true,
+  "pipeline": {
+    "status": "succeeded",
+    "predictions_refreshed": 10,
+    "errors": {}
+  },
+  "draw_audit_accepted": false,
+  "draw_validation_logloss": {
+    "baseline": 0.9675920591518029,
+    "candidate": 0.9691862351371753
+  },
+  "active_model_changed": false,
+  "visual_check": "unavailable: native computer-use pipe failed"
+}

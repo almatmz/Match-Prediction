@@ -1,0 +1,13 @@
+{
+  "source": "Football-Data 2014-15 real results",
+  "n_matches": 380,
+  "n_teams": 20,
+  "optimizer": {
+    "success": true,
+    "iterations": 32,
+    "objective": 760.2813453944485
+  },
+  "probability_sum": 1.0,
+  "matrix_mass_plus_tail": 0.9999999999999998,
+  "not_a_holdout_backtest": true
+}

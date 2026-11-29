@@ -1,0 +1,32 @@
+{
+  "checked_at": "2026-11-28T15:56:39.339282+00:00",
+  "checks": {
+    "frontend": {
+      "status": 200,
+      "rows": null
+    },
+    "readiness": {
+      "status": 200,
+      "rows": null
+    },
+    "fixtures": {
+      "status": 200,
+      "rows": 30
+    },
+    "proxy_fixtures": {
+      "status": 200,
+      "rows": 30
+    },
+    "untrained_model": {
+      "status": 503,
+      "rows": null
+    },
+    "no_backtest": {
+      "status": 404,
+      "rows": null
+    },
+    "unauthenticated_refresh": {
+      "status": 401
+    }
+  }
+}

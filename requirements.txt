@@ -1,0 +1,2 @@
+# For a reproducible Python 3.12 environment use requirements.lock.txt.
+-e .[dev]

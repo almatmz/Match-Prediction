@@ -1,0 +1,25 @@
+{
+  "checked_at": "2026-11-28T15:43:19.365720+00:00",
+  "sources": {
+    "football_data_2014": {
+      "status": "passed",
+      "normalized_rows": 380
+    },
+    "understat_2014": {
+      "status": "failed",
+      "error_type": "SourceUnavailableError",
+      "message": "Understat maintenance: We will come back soon; xG/PPDA were not replaced. Retry later or import a verified soccerdata export."
+    },
+    "fpl_history_2016": {
+      "status": "passed",
+      "normalized_rows": 23679
+    },
+    "fpl_live": {
+      "status": "passed",
+      "normalized_rows": [
+        380,
+        674
+      ]
+    }
+  }
+}

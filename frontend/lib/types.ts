@@ -1,0 +1,28 @@
+export type Factor = { feature: string; value: number | null; probability_contribution: number; tree_raw_contribution: number };
+export type Prediction = {
+  id: number; match_id: number; model_version: string; prob_home: number; prob_draw: number; prob_away: number;
+  lambda_home: number; lambda_away: number; score_matrix: number[][]; matrix_tail_mass: number;
+  markets: { over_2_5: number; under_2_5: number; btts_yes: number; btts_no: number };
+  shap_top_factors: { outcome?: string; scope?: string; baseline_probability?: number; predicted_probability?: number;
+    other_factors_contribution?: number; additivity_residual?: number; factors: Factor[] };
+  as_of: string; created_at: string;
+};
+export type Fixture = { id: number; season: string; gameweek: number | null; kickoff_utc: string;
+  home_team: string; away_team: string; prediction: Prediction | null; prediction_status: string;
+  market_probabilities: number[] | null; market_source: string | null };
+export type Scores = { n: number; log_loss: number; brier_score: number; accuracy: number };
+export type CalibrationPoint = { mean_prediction: number; observed_frequency: number; count: number };
+export type Backtest = { model_version: string; complete_test: boolean; expected_matches: number; protocol: string;
+  models: Record<string, Scores>; per_season: Record<string, Scores>; calibration: Record<string, CalibrationPoint[]>;
+  market: { pinnacle_no_margin: Scores; ensemble_same_matches: Scores; coverage: number; excluded_missing_or_unreliable: number; policy: string } | null };
+export type Model = { version: string; profile: string; validation_season: string; created_at: string; dc_weight: number; features: string[] };
+export type SeasonPrediction = Prediction & { prediction_kind: "live" | "retrospective" | "preliminary"; component_probabilities: Record<string, number[]> };
+export type LiveScore = { home: number | null; away: number | null; minutes: number | null; observed_at: string; stale: boolean; source: string };
+export type SeasonFixture = Omit<Fixture, "prediction"> & { prediction: SeasonPrediction | null; is_finished: boolean; match_status: "scheduled" | "in_progress" | "provisional" | "finished"; live_score: LiveScore | null; fthg: number | null; ftag: number | null; ftr: string | null; predicted_outcome: string | null; predicted_score: number[] | null; correct: boolean | null };
+export type SeasonData = { season: string; champion: string | null; model_version: string | null; scope: string; upcoming_gameweeks: number[]; season_total: number; source_checked_at: string | null; server_time: string; refresh_seconds: number; summary: { total: number; finished: number; predicted: number; evaluated: number; correct: number; accuracy: number | null }; fixtures: SeasonFixture[] };
+export type DrawMetrics = { actual: number; predicted: number; true_positive: number; precision: number; recall: number; mean_probability: number; observed_rate: number };
+export type DetailedScore = Scores & { macro_f1: number; ece: number; confusion_matrix: number[][]; calibration: Record<string, CalibrationPoint[]>; draw?: DrawMetrics };
+export type DrawAudit = { accepted: boolean; draw_logit_bias: number; fit_block: string; selection_block: string; test_used_for_selection: boolean; baseline: DetailedScore; candidate: DetailedScore };
+export type Evaluation = { season: string; model_version: string; champion: string; n: number; evaluation_kind: string; selected: DetailedScore; models: Record<string, DetailedScore>; per_round: (Scores & {gameweek: number})[]; per_team: (Scores & {team: string})[]; cumulative: {n: number; accuracy: number; log_loss: number}[]; confidence_intervals: {method: string; accuracy: number[]; log_loss: number[]}; goal_mae: number; selection_used_this_season: boolean };
+export type SeasonModel = Model & { champion: string; source_profile: string; train_seasons: string[]; test_season: string; calibration_method: string; dc_decay: number; validation_metrics: Record<string,Scores>; blocks: Record<string,{n:number;first:string;last:string}>; tuning: { parameters: Record<string, unknown>; history: {trial:number;log_loss:number}[] } };
+export type Eda = { season: string; completed: number; player_records: number; outcomes: {outcome: string; count: number}[]; goal_histogram: {goals:number;count:number}[]; seasons: {season:string;n:number;goals_per_match:number;home_goals:number;away_goals:number;home_win_rate:number;draw_rate:number}[]; missing: {field:string;missing:number;total:number;fraction:number|null}[]; team_xg: {team:string;matches:number;fpl_xg:number|null;goals:number;xg_matches:number}[]; source:string;notes:string[] };
