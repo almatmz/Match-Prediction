@@ -74,5 +74,6 @@ export function ShapPanel({ prediction: p }: { prediction: SeasonPrediction }) {
     {!factors.length && <p className="muted">Объяснение для этого архивного прогноза не сохранено.</p>}
     {factors.map(item => <div className="shap-row" key={item.feature}><div><span title={item.feature}>{featureLabel(item.feature)}</span><strong className={item.probability_contribution < 0 ? "negative" : "positive"}>{item.probability_contribution > 0 ? "+" : ""}{(item.probability_contribution * 100).toFixed(2)} п.п.</strong></div><div className="shap-track"><span style={{ width: `${Math.abs(item.probability_contribution) / maximum * 100}%`, background: item.probability_contribution >= 0 ? palette[0] : "#dc6b59" }}/></div></div>)}
     <p className="caption">Вклад части LightGBM в ансамбль. Оценка Dixon–Coles зафиксирована.</p>
+    <details className="disclosure"><summary>Как читать факторы</summary><p className="caption">Плюс повышает вероятность указанного исхода, минус снижает. Это вклад в конкретный прогноз, поэтому факторы и значения различаются между матчами.</p><p className="caption">Быстрый тренд сильнее реагирует на последние игры. Плавный тренд отражает более устойчивую форму. Это разные признаки.</p></details>
   </section>;
 }

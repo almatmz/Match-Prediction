@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { SeasonData, SeasonFixture } from "@/lib/types";
 import type { Scope } from "@/lib/use-dashboard";
-import { modelNames, outcome, outcomeName, pct, probabilities, scoreboard, statusLabel, when } from "@/lib/presentation";
+import { modelNames, outcome, outcomeName, pct, predictionComparison, probabilities, scoreboard, statusLabel, when } from "@/lib/presentation";
 import { Icon } from "./icons";
 import { ProbabilityBar, ScoreMatrix, ShapPanel } from "./visuals";
 
@@ -11,11 +11,18 @@ function TeamMark({ name }: { name: string }) {
   return <span className="team-mark" aria-hidden="true">{name.split(" ").map(word => word[0]).join("").slice(0, 3).toUpperCase()}</span>;
 }
 
+function ResultBadge({ comparison }: { comparison: ReturnType<typeof predictionComparison> }) {
+  if (!comparison) return null;
+  return <span className={`result-badge ${comparison.correct ? "hit" : "miss"}`} title={comparison.confirmed ? "Сравнение прогноза П1 / X / П2 с подтверждённым результатом" : "Предварительное сравнение: FPL ещё подтверждает итоговый счёт"}>
+    {!comparison.confirmed && "Предв. "}{comparison.correct ? "Совпало" : "Не совпало"}
+  </span>;
+}
+
 function MatchCard({ fixture: f, model, onOpen }: { fixture: SeasonFixture; model: string; onOpen: () => void }) {
   const p = probabilities(f, model);
   const scores = scoreboard(f);
   const winner = outcome(p);
-  const correct = f.is_finished && p ? winner === f.ftr : null;
+  const comparison = predictionComparison(f, model);
   return <article className={`match-card ${f.match_status === "in_progress" ? "is-live" : ""}`}>
     <button className="card-hitarea" onClick={onOpen} aria-haspopup="dialog" aria-label={`Прогноз: ${f.home_team} — ${f.away_team}`}><span className="sr-only">Открыть прогноз</span></button>
     <div className="match-card-meta"><time dateTime={f.kickoff_utc}>{when(f.kickoff_utc)}</time><span className={`status-badge ${f.match_status === "in_progress" && !f.live_score?.stale ? "live" : ""}`}>{f.match_status === "scheduled" ? "Скоро" : statusLabel(f)}</span></div>
@@ -23,9 +30,8 @@ function MatchCard({ fixture: f, model, onOpen }: { fixture: SeasonFixture; mode
     <div className="team-line"><TeamMark name={f.away_team}/><strong>{f.away_team}</strong><b>{scores[1] ?? "—"}</b></div>
     {p ? <ProbabilityBar values={p}/> : <p className="caption">Прогноз пока не рассчитан.</p>}
     <div className="match-card-footer"><span>{p ? <><span className="muted">Фаворит</span> {outcomeName(winner, f)}</> : "Ожидаем расчёт"}</span>
-      {correct !== null ? <span className={`result-badge ${correct ? "hit" : "miss"}`}>{correct ? "Совпало" : "Не совпало"}</span> : f.prediction_status === "retrospective" ? <span className="tag">Ретропрогноз</span> : <span className="card-detail-hint">Подробнее</span>}
+      {comparison ? <ResultBadge comparison={comparison}/> : <span className="card-detail-hint">Подробнее</span>}
     </div>
-    {correct !== null && f.prediction_status === "retrospective" && <span className="retrospective-label">Ретропрогноз</span>}
   </article>;
 }
 
@@ -47,12 +53,14 @@ function MatchDialog({ fixture, model, onClose }: { fixture: SeasonFixture | nul
     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onClose();
   }}>
     {fixture && <><header className="dialog-header"><div><p className="caption">Тур {fixture.gameweek} · {when(fixture.kickoff_utc)}</p><h2 id="match-dialog-title">{fixture.home_team}<span>vs {fixture.away_team}</span></h2></div><button className="icon-button" onClick={onClose} aria-label="Закрыть подробности"><Icon name="close"/></button></header>
-      <div className="dialog-content"><div className="dialog-score"><span className={`status-badge ${fixture.match_status === "in_progress" ? "live" : ""}`}>{statusLabel(fixture)}</span>{scores[0] !== null && <strong>{scores.join(" : ")}</strong>}</div>
+      <div className="dialog-content"><div className="dialog-score"><span className={`status-badge ${fixture.match_status === "in_progress" ? "live" : ""}`}>{statusLabel(fixture)}</span>{scores[0] !== null && scores[1] !== null && <strong>{scores.join(" : ")}</strong>}</div>
+        <ResultBadge comparison={predictionComparison(fixture, model)}/>
+        {fixture.match_status === "provisional" && <p className="caption">Матч завершён. FPL ещё подтверждает счёт; сравнение предварительное.</p>}
         {values && p ? <><section className="panel prediction-summary"><h3>Вероятности исходов</h3><ProbabilityBar values={values} labels/>
           <div className="insight-grid"><div><span>Наибольшая вероятность</span><strong>{outcomeName(outcome(values), fixture)}</strong><small>{pct(Math.max(...values))}</small></div><div><span>Ожидаемые голы</span><strong>{p.lambda_home.toFixed(2)} : {p.lambda_away.toFixed(2)}</strong><small>Dixon–Coles</small></div></div>
         </section><ScoreMatrix prediction={p}/>{model === "ensemble" ? <ShapPanel prediction={p}/> : <details className="disclosure"><summary>Объяснение ансамбля · SHAP</summary><ShapPanel prediction={p}/></details>}
         <details className="disclosure"><summary>О прогнозе и данных</summary><dl className="metadata-list"><dt>Модель</dt><dd>{modelNames[model] || model}</dd><dt>Данные доступны до</dt><dd>{when(p.as_of)}</dd><dt>Рассчитан</dt><dd>{when(p.created_at)}</dd><dt>Версия</dt><dd><code>{p.model_version}</code></dd></dl>
-          <p className="caption">{fixture.prediction_status === "retrospective" ? "Ретропрогноз рассчитан после матча с исторической границей данных. Он не был опубликован заранее." : "Вероятности рассчитаны до матча и не изменяются по текущему счёту."}</p>
+          <p className="caption">{fixture.prediction_status === "retrospective" ? "Рассчитан после начала матча по данным, доступным до его начала. Прогноз не был сохранён заранее." : "Прогноз сохранён до начала матча. Текущий счёт не меняет его вероятности."}</p>
           {fixture.live_score && <p className="caption">Счёт FPL: наблюдение {when(fixture.live_score.observed_at)}{fixture.live_score.stale ? ", данные устарели" : ""}. Источник может задерживаться.</p>}
           <p className="caption">Матрица счёта — Dixon–Coles; итоговые 1X2 — выбранная модель. Их вероятности могут различаться.</p>
         </details></> : <div className="empty-state"><h3>Прогноз ещё не готов</h3><p>Он появится после следующего расчёта модели.</p></div>}
@@ -74,7 +82,7 @@ export function Matches({ data, loading, scope, setScope, season }: {
   useEffect(() => { setPage(0); }, [query, status, week]);
   useEffect(() => { if (data && week !== "all" && !data.fixtures.some(f => String(f.gameweek) === week)) setWeek("all"); }, [data, week]);
   const filtered = useMemo(() => (data?.fixtures || []).filter(f => {
-    const correct = f.is_finished && f.prediction ? outcome(probabilities(f, model)) === f.ftr : null;
+    const correct = predictionComparison(f, model)?.correct ?? null;
     return `${f.home_team} ${f.away_team}`.toLowerCase().includes(query.toLowerCase()) &&
       (week === "all" || String(f.gameweek) === week) &&
       (status === "all" || status === "live" && f.match_status === "in_progress" || status === "scheduled" && f.match_status === "scheduled" || status === "correct" && correct === true || status === "wrong" && correct === false);

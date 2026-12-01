@@ -253,6 +253,24 @@ def component_probabilities(bundle: dict, x: pd.DataFrame, dc: np.ndarray) -> di
     }
 
 
+def eligible_saved_predictions(persisted: pd.DataFrame, query: pd.DataFrame, version: str) -> pd.DataFrame:
+    """Require the actual fixture timestamp and a pre-kickoff information cutoff.
+
+    Calculation time remains separate: a valid historical replay is never counted
+    as a forecast saved before the match. Invalid newer rows cannot hide a valid
+    earlier forecast for the same kickoff.
+    """
+    saved = persisted[(persisted.model_version == version) & persisted.match_id.isin(query.id)].copy()
+    expected = saved.match_id.map(query.set_index("id").kickoff_utc)
+    fixture_time = pd.to_datetime(saved.fixture_kickoff_utc, utc=True)
+    cutoff = pd.to_datetime(saved.as_of, utc=True)
+    saved = saved[fixture_time.eq(expected) & cutoff.lt(expected)].copy()
+    saved["published_before_kickoff"] = pd.to_datetime(saved.created_at, utc=True).lt(
+        fixture_time.loc[saved.index]
+    ) & saved.prediction_kind.isin(["live", "preliminary"])
+    return saved.sort_values("created_at").drop_duplicates("match_id", keep="last").set_index("match_id")
+
+
 def evaluate_season(
     matches: pd.DataFrame,
     players: pd.DataFrame,
@@ -273,15 +291,15 @@ def evaluate_season(
     probabilities = component_probabilities(bundle, x, dc)
     stored_count = 0
     prediction_counts = {}
+    prospective_ids: set[int] = set()
+    goal_estimates = np.array(
+        [[forecasts[index].lambda_home, forecasts[index].lambda_away] for index in query.id]
+    )
     if persisted is not None and not persisted.empty:
-        saved = (
-            persisted[(persisted.model_version == version) & persisted.match_id.isin(query.id)]
-            .sort_values("created_at")
-            .drop_duplicates("match_id", keep="last")
-            .set_index("match_id")
-        )
+        saved = eligible_saved_predictions(persisted, query, version)
         stored_count = len(saved)
         prediction_counts = {str(k): int(v) for k, v in saved.prediction_kind.value_counts().items()}
+        prospective_ids = set(saved.index[saved.published_before_kickoff])
         for position, index in enumerate(query.id):
             if index not in saved.index:
                 continue
@@ -291,6 +309,7 @@ def evaluate_season(
                 if value is not None:
                     probabilities[name][position] = value
             probabilities[bundle["champion"]][position] = [row.prob_home, row.prob_draw, row.prob_away]
+            goal_estimates[position] = [row.lambda_home, row.lambda_away]
     y = query.ftr.map(OUTCOMES).to_numpy(int)
     chosen = probabilities[bundle["champion"]]
     correct = chosen.argmax(1) == y
@@ -316,10 +335,17 @@ def evaluate_season(
         for i in range(1, len(y) + 1)
     ]
     baseline_comparison = {name: detailed_metrics(y, value) for name, value in probabilities.items()}
+    prospective = query.id.isin(prospective_ids).to_numpy()
     report = {
         "stored_predictions": stored_count,
         "replayed_predictions": len(query) - stored_count,
         "prediction_counts": prediction_counts,
+        "prospective": detailed_metrics(y[prospective], chosen[prospective]) if prospective.any() else None,
+        "historical": detailed_metrics(y[~prospective], chosen[~prospective])
+        if (~prospective).any()
+        else None,
+        "prospective_n": int(prospective.sum()),
+        "historical_n": int((~prospective).sum()),
         "season": season,
         "model_version": version,
         "champion": bundle["champion"],
@@ -334,16 +360,7 @@ def evaluate_season(
         "n": len(query),
         "complete_season": len(query) == 380,
         "selection_used_this_season": False,
-        "goal_mae": float(
-            np.mean(
-                [
-                    abs(query.iloc[i].fthg - forecasts[index].lambda_home)
-                    + abs(query.iloc[i].ftag - forecasts[index].lambda_away)
-                    for i, index in enumerate(query.id)
-                ]
-            )
-            / 2
-        ),
+        "goal_mae": float(np.abs(query[["fthg", "ftag"]].to_numpy(float) - goal_estimates).mean()),
         "market": None,
         "created_at": utcnow().isoformat(),
     }
@@ -355,6 +372,7 @@ def evaluate_season(
     csv[["prob_home", "prob_draw", "prob_away"]] = chosen
     csv["predicted_outcome"] = np.array(["H", "D", "A"])[chosen.argmax(1)]
     csv["correct"] = correct
+    csv["saved_before_kickoff"] = prospective
     csv.to_csv(root / f"{version}_{season}.csv", index=False)
     return report
 

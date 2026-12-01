@@ -132,3 +132,32 @@ def test_matchday_bootstrap_is_reproducible():
     p = np.full((4, 3), 1 / 3)
     days = pd.Series(pd.to_datetime(["2026-08-01", "2026-08-01", "2026-08-02", "2026-08-03"], utc=True))
     assert block_intervals(y, p, days, 30) == block_intervals(y, p, days, 30)
+
+
+def test_saved_forecasts_require_matching_fixture_and_pre_match_cutoff():
+    from src.models.season import eligible_saved_predictions
+
+    kickoff = pd.Timestamp("2026-11-29T15:00Z")
+    query = pd.DataFrame({"id": [1, 2, 3, 4], "kickoff_utc": [kickoff] * 4})
+    before, after = kickoff - pd.Timedelta(hours=1), kickoff + pd.Timedelta(hours=3)
+    rows = []
+    for identifier in range(1, 5):
+        rows.append(
+            dict(
+                match_id=identifier,
+                model_version="frozen",
+                fixture_kickoff_utc=kickoff,
+                as_of=before,
+                created_at=before,
+                prediction_kind="live",
+            )
+        )
+    rows[1].update(created_at=after, prediction_kind="retrospective")
+    rows[2]["as_of"] = kickoff  # Information available at kickoff is not strictly before it.
+    rows[3]["fixture_kickoff_utc"] = kickoff + pd.Timedelta(days=1)  # Rescheduled prediction.
+    rows.append({**rows[0], "fixture_kickoff_utc": kickoff + pd.Timedelta(hours=1), "created_at": after})
+    rows.append({**rows[0], "model_version": "another-version", "created_at": after})
+    saved = eligible_saved_predictions(pd.DataFrame(rows), query, "frozen")
+    assert saved.index.tolist() == [1, 2]
+    assert bool(saved.loc[1, "published_before_kickoff"]) is True
+    assert bool(saved.loc[2, "published_before_kickoff"]) is False

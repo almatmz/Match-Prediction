@@ -4,11 +4,11 @@ import logging
 from datetime import timedelta
 from uuid import uuid4
 
-from sqlalchemy import select
+from sqlalchemy import func, or_, select
 
 from src.db.models import Match, PipelineRun
 from src.db.session import session_factory
-from src.etl.common import current_season, utcnow
+from src.etl.common import current_season, season_name, utcnow
 from src.etl.pipeline import advisory_lock, ingest_history, ingest_live
 from src.models.predict import forecast
 from src.models.artifacts import load_bundle
@@ -145,16 +145,28 @@ def run_refresh(run_id: str | None = None) -> None:
 
 
 def scheduled_refresh() -> None:
-    """Refresh before play and after it, so final results are ingested even between rounds."""
+    """Check each minute, do hourly work near games and daily work between rounds.
+
+    A busy/failed attempt does not advance the successful-refresh timestamp, so
+    startup contention is retried next minute rather than postponed for an hour.
+    """
     with session_factory()() as session:
         now = utcnow()
+        refreshed = session.scalar(
+            select(func.max(PipelineRun.finished_at)).where(PipelineRun.status.in_(["succeeded", "partial"]))
+        )
+        from src.fixtures import as_utc
+
+        if refreshed is not None and now - as_utc(refreshed) < timedelta(hours=1):
+            return
         match = session.scalar(
             select(Match.id)
             .where(
-                Match.kickoff_utc > now - timedelta(hours=8),
+                Match.season == season_name(current_season(now)),
                 Match.kickoff_utc < now + timedelta(hours=24),
+                or_(Match.is_finished.is_(False), Match.kickoff_utc > now - timedelta(hours=8)),
             )
             .limit(1)
         )
-    if match is not None:
+    if match is not None or refreshed is None or now - as_utc(refreshed) >= timedelta(days=1):
         run_refresh()

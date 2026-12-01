@@ -144,7 +144,7 @@ def test_match_centre_restricts_future_rounds_and_keeps_live_score_separate(clie
 
 def test_season_api_shows_actual_score_and_retrospective_provenance(client, monkeypatch):
     from src.api import season_routes
-    from src.db.models import Prediction
+    from src.db.models import FixtureLiveState, Prediction
 
     monkeypatch.setattr(
         season_routes, "active_manifest", lambda: {"version": "test-season", "champion": "ensemble"}
@@ -184,8 +184,41 @@ def test_season_api_shows_actual_score_and_retrospective_provenance(client, monk
         row = body["fixtures"][0]
         assert (row["fthg"], row["ftag"], row["predicted_outcome"], row["correct"]) == (2, 1, "H", True)
         assert row["prediction_status"] == "retrospective"
+        # A stale provisional scoreboard must not hide the independently confirmed final.
+        session.add(
+            FixtureLiveState(
+                match_id=1,
+                fixture_kickoff_utc=kickoff,
+                started=True,
+                finished=False,
+                finished_provisional=True,
+                home_score=0,
+                away_score=1,
+                elapsed_minutes=90,
+                observed_at=kickoff + timedelta(hours=2),
+            )
+        )
+        session.commit()
+        row = client.get("/fixtures/match-centre?scope=results").json()["fixtures"][0]
+        assert row["match_status"] == "finished" and row["correct"] is True
+        # Before confirmation, comparison is exposed separately and excluded from accuracy.
+        game.is_finished = False
+        game.fthg, game.ftag, game.ftr = None, None, None
+        session.commit()
+        body = client.get("/fixtures/match-centre?scope=results").json()
+        row = body["fixtures"][0]
+        assert row["match_status"] == "provisional" and row["correct"] is None
+        assert row["provisional_outcome"] == "A" and row["provisional_correct"] is False
+        assert body["summary"]["evaluated"] == 0 and body["summary"]["accuracy"] is None
         export = client.get("/analytics/predictions.csv?season=2026-27")
         assert export.status_code == 200 and "test-season" in export.text and "retrospective" in export.text
+        from sqlalchemy import select
+
+        prediction = session.scalar(select(Prediction))
+        prediction.as_of = kickoff
+        session.commit()
+        assert client.get("/fixtures/season?season=2026-27").json()["fixtures"][0]["prediction"] is None
+        prediction.as_of = kickoff - timedelta(microseconds=1)
         game.kickoff_utc = kickoff + timedelta(days=1)
         session.commit()
         assert client.get("/fixtures/season?season=2026-27").json()["fixtures"][0]["prediction"] is None

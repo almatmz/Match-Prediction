@@ -14,6 +14,10 @@ from src.etl.common import SourceSchemaError, season_name
 log = logging.getLogger(__name__)
 
 
+class PipelineBusyError(RuntimeError):
+    """A concurrent writer holds the transaction-scoped ingestion lock."""
+
+
 def upsert(session: Session, model, records: list[dict], keys: list[str]) -> None:
     """Chunk inserts to stay below PostgreSQL bind limits, update provided fields only."""
     if not records:
@@ -113,4 +117,4 @@ def ingest_live(session: Session) -> dict:
 def advisory_lock(session: Session, key: int = 77221002) -> None:
     """Prevent concurrent CLI/API ETL writers in different processes."""
     if not session.scalar(text("SELECT pg_try_advisory_xact_lock(:key)"), {"key": key}):
-        raise RuntimeError("Another pipeline is running; retry after it completes")
+        raise PipelineBusyError("Another pipeline is running; retry after it completes")

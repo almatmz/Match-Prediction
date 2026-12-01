@@ -103,9 +103,9 @@ def season_data(session: Session, season: str, scope: str = "season") -> dict:
             age = max(0.0, (now - as_utc(state.observed_at)).total_seconds())
             status = (
                 "finished"
-                if game.is_finished or state.finished
+                if game.is_finished
                 else "provisional"
-                if state.finished_provisional
+                if state.finished or state.finished_provisional
                 else "in_progress"
                 if state.started
                 else "scheduled"
@@ -119,11 +119,13 @@ def season_data(session: Session, season: str, scope: str = "season") -> dict:
                 source="FPL",
             )
         prediction = forecasts.get(game.id)
-        if (
-            prediction
-            and prediction.fixture_kickoff_utc is not None
-            and pd.to_datetime(prediction.fixture_kickoff_utc, utc=True)
-            != pd.to_datetime(game.kickoff_utc, utc=True)
+        if prediction and (
+            (
+                prediction.fixture_kickoff_utc is not None
+                and pd.to_datetime(prediction.fixture_kickoff_utc, utc=True)
+                != pd.to_datetime(game.kickoff_utc, utc=True)
+            )
+            or pd.to_datetime(prediction.as_of, utc=True) >= pd.to_datetime(game.kickoff_utc, utc=True)
         ):
             prediction = None
         winner = (
@@ -136,6 +138,20 @@ def season_data(session: Session, season: str, scope: str = "season") -> dict:
         score = None
         if prediction is not None:
             score = list(map(int, np.unravel_index(np.argmax(prediction.score_matrix), (6, 6))))
+        provisional_outcome = None
+        if (
+            status == "provisional"
+            and state is not None
+            and state.home_score is not None
+            and state.away_score is not None
+        ):
+            provisional_outcome = (
+                "H"
+                if state.home_score > state.away_score
+                else "A"
+                if state.away_score > state.home_score
+                else "D"
+            )
         rows.append(
             dict(
                 id=game.id,
@@ -157,6 +173,10 @@ def season_data(session: Session, season: str, scope: str = "season") -> dict:
                 predicted_outcome=winner,
                 predicted_score=score,
                 correct=(winner == game.ftr) if winner and game.is_finished else None,
+                provisional_outcome=provisional_outcome,
+                provisional_correct=(winner == provisional_outcome)
+                if winner and provisional_outcome
+                else None,
                 market_probabilities=None,
                 market_source=None,
             )
@@ -322,6 +342,9 @@ def export_csv(session: DB, season: Season = "2026-27"):
         "ftr",
         "predicted_outcome",
         "correct",
+        "match_status",
+        "provisional_outcome",
+        "provisional_correct",
         "prob_home",
         "prob_draw",
         "prob_away",

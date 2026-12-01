@@ -39,11 +39,12 @@ async def lifespan(app: FastAPI):
         scheduler.add_job(
             scheduled_refresh,
             "interval",
-            hours=1,
+            minutes=1,
             id="refresh",
             max_instances=1,
             coalesce=True,
             misfire_grace_time=300,
+            next_run_time=utcnow(),
         )
         scheduler.add_job(
             scheduled_scores,

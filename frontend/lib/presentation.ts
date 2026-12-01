@@ -31,12 +31,22 @@ export function scoreboard(fixture: SeasonFixture): [number | null, number | nul
   return [null, null];
 }
 
+export function predictionComparison(fixture: SeasonFixture, model: string): { correct: boolean; confirmed: boolean } | null {
+  const predicted = outcome(probabilities(fixture, model));
+  if (!predicted) return null;
+  if (fixture.is_finished && fixture.ftr) return { correct: predicted === fixture.ftr, confirmed: true };
+  if (fixture.match_status !== "provisional") return null;
+  const [home, away] = scoreboard(fixture);
+  if (home === null || away === null) return null;
+  return { correct: predicted === (home > away ? "H" : away > home ? "A" : "D"), confirmed: false };
+}
+
 export function statusLabel(fixture: SeasonFixture): string {
   if (fixture.match_status === "in_progress") {
     if (fixture.live_score?.stale) return "Счёт задерживается";
     return fixture.live_score?.minutes ? `LIVE · ${fixture.live_score.minutes}′` : "LIVE";
   }
-  if (fixture.match_status === "provisional") return "Итог уточняется";
+  if (fixture.match_status === "provisional") return "Счёт подтверждается";
   if (fixture.match_status === "finished") return "Завершён";
   return clock(fixture.kickoff_utc);
 }
@@ -56,5 +66,8 @@ export function featureLabel(feature: string): string {
   };
   const label = labels[name] ?? (name.startsWith("goal_balance") ? "Баланс голов" :
     name.startsWith("goal_matchup") ? "Атака против обороны" : feature.replaceAll("_", " "));
-  return `${label}${side ? ` ${side}` : ""}${feature.includes("_venue") ? " на этом поле" : ""}`;
+  const venue = feature.includes("_venue") ? feature.includes("_home") ? " дома" : " в гостях" : "";
+  const span = feature.match(/^ewma(5|10)_/)?.[1] ?? feature.match(/^goal_(?:balance|matchup)(5|10)_/)?.[1];
+  const trend = span ? span === "5" ? " · быстрый тренд" : " · плавный тренд" : "";
+  return `${label}${side ? ` ${side}` : ""}${venue}${trend}`;
 }
