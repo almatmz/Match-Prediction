@@ -18,12 +18,12 @@ docker compose ps
 
 The setup script creates a random database password and admin token. It preserves an existing `.env`. The API applies SQL migrations and seeds the team registry automatically.
 
-| Service | Address |
-| --- | --- |
-| Dashboard | http://127.0.0.1:3000 |
-| API documentation | http://127.0.0.1:8000/docs |
-| API readiness | http://127.0.0.1:8000/health/ready |
-| PostgreSQL | `127.0.0.1:DB_PORT` |
+| Service           | Address                            |
+| ----------------- | ---------------------------------- |
+| Dashboard         | http://127.0.0.1:3000              |
+| API documentation | http://127.0.0.1:8000/docs         |
+| API readiness     | http://127.0.0.1:8000/health/ready |
+| PostgreSQL        | `127.0.0.1:DB_PORT`                |
 
 Database name and user default to `pitchpulse`; read the password from `.env`. This installation uses `DB_PORT=5433`; the Compose default is 5432.
 
@@ -88,14 +88,22 @@ Expected goals, the score matrix, and totals come from Dixon–Coles. Final 1X2 
 
 ## Evaluation protocol
 
-| Period | Purpose |
-| --- | --- |
+The read-only [ML audit](docs/ML_AUDIT.md) compares raw, sigmoid, isotonic, and temperature calibration using disjoint chronological calibration/blending/evaluation periods. It saves a selection decision before inspecting the previously reviewed test predictions and never promotes another model automatically:
+
+```powershell
+docker compose exec api python -m scripts.audit_model
+```
+
+The 1 December audit confirmed brittle zero-probability tails in the isolated isotonic component. Its rolling-validation winner did not pass the uncertainty gate, so the active serving version was retained. Reports, CSVs, and optional Matplotlib figures are saved under `artifacts/audits/`.
+
+| Period          | Purpose                          |
+| --------------- | -------------------------------- |
 | 2016/17–2023/24 | LightGBM training: 3,040 matches |
-| Aug–Nov 2024/25 | Hyperparameter tuning |
-| Dec–Feb 2024/25 | Probability calibration |
+| Aug–Nov 2024/25 | Hyperparameter tuning            |
+| Dec–Feb 2024/25 | Probability calibration          |
 | Mar–May 2024/25 | Algorithm and ensemble selection |
-| 2025/26 | Separate test season |
-| 2026/27 | Ongoing deployment evaluation |
+| 2025/26         | Separate test season             |
+| 2026/27         | Ongoing deployment evaluation    |
 
 Features use only results available before their cutoff. Elo is replayed chronologically; rolling statistics are shifted. The current fixture's goals, xG, and player statistics never enter its pre-match feature vector. Dixon–Coles adapts to already available historical results; this does not select hyperparameters using future outcomes.
 
@@ -145,19 +153,19 @@ docker compose exec api python -m scripts.check_sources
 
 ## Where files and data live
 
-| Location | Contents |
-| --- | --- |
-| `src/config` | Runtime settings and canonical team mapping |
-| `src/etl` | Downloads, schema checks, normalization, and retries |
-| `src/features` | Point-in-time Elo, form, context, and squad features |
-| `src/models` | Training, calibration, predictions, explanations, and backtests |
-| `src/api` | FastAPI endpoints and scheduled jobs |
-| `frontend` | Next.js App Router, React, TypeScript, and Tailwind CSS |
-| `migrations` | Immutable PostgreSQL SQL migrations |
+| Location                     | Contents                                                        |
+| ---------------------------- | --------------------------------------------------------------- |
+| `src/config`                 | Runtime settings and canonical team mapping                     |
+| `src/etl`                    | Downloads, schema checks, normalization, and retries            |
+| `src/features`               | Point-in-time Elo, form, context, and squad features            |
+| `src/models`                 | Training, calibration, predictions, explanations, and backtests |
+| `src/api`                    | FastAPI endpoints and scheduled jobs                            |
+| `frontend`                   | Next.js App Router, React, TypeScript, and Tailwind CSS         |
+| `migrations`                 | Immutable PostgreSQL SQL migrations                             |
 | `artifacts/models/<version>` | Local copies of `bundle.joblib` and the human-readable manifest |
-| `artifacts/evaluations` | Local evaluation reports and prediction CSVs |
-| `artifacts/diagnostics` | Draw validation audit |
-| `docs/validation` | Saved validation results |
+| `artifacts/evaluations`      | Local evaluation reports and prediction CSVs                    |
+| `artifacts/diagnostics`      | Draw validation audit                                           |
+| `docs/validation`            | Saved validation results                                        |
 
 The running stack uses the named volumes `pitchpulse_pgdata`, `pitchpulse_rawdata`, and `pitchpulse_artifacts`. Raw captures are stored at `/app/data` inside the API container with timestamps, source URLs, and SHA256 metadata. `bundle.joblib` is a binary Python model artifact, not a source file.
 

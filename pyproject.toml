@@ -18,6 +18,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3,<10", "pytest-cov>=6,<8", "ruff>=0.9,<1"]
+audit = ["matplotlib==3.10.7", "scikit-learn>=1.9,<1.10"]
 
 [project.scripts]
 pitchpulse = "src.cli:main"

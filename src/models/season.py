@@ -174,6 +174,8 @@ def train_season(matches: pd.DataFrame, players: pd.DataFrame, trials: int = 40)
         )
         selections.append((float(fit.fun), method, estimator, float(fit.x)))
     _, calibration_method, calibrated, weight = min(selections, key=lambda v: v[0])
+    tuning["initial_calibration_method"] = tuning["calibration_method"]
+    tuning["calibration_method"] = calibration_method
     lgb = calibrated.predict_proba(x.loc[blend.id, features])
     candidates = {
         "prior": np.tile(prior, (len(blend), 1)),

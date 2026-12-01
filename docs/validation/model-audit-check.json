@@ -1,0 +1,19 @@
+{
+  "checked_at": "2026-12-01T12:31:27.577453+00:00",
+  "tests_passed": 57,
+  "http": {
+    "ready": 200,
+    "model": 200,
+    "fixtures": 200,
+    "frontend": 200,
+    "proxy": 200
+  },
+  "active_version": "season26-20261128T165322899461",
+  "active_pointer_unchanged": true,
+  "repeated_without_test_diagnostics": true,
+  "selection_fingerprint_identical": true,
+  "maximum_metric_difference": 0.0,
+  "validation_n": 151,
+  "winner": "ensemble_raw",
+  "promotion_gate_passed": false
+}
